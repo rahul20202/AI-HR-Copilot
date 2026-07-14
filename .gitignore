@@ -1,0 +1,27 @@
+# Python virtual environment
+backend/venv/
+venv/
+ENV/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Node.js dependencies
+frontend/node_modules/
+node_modules/
+frontend/.next/
+.next/
+
+# Local databases & configurations
+*.db
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# OS files
+.DS_Store
+Thumbs.db
