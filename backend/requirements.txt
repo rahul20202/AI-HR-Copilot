@@ -9,6 +9,4 @@ openpyxl==3.1.5
 python-jose[cryptography]==3.3.0
 passlib[bcrypt]==1.7.4
 python-multipart==0.0.9
-git add backend/requirements.txt
-git commit -m "chore: add psycopg2-binary for PostgreSQL support"
-git push origin main
+psycopg2-binary>=2.9.9
