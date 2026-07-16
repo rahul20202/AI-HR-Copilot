@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import { Candidate, useApp } from "@/context/AppContext";
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 import { 
   X, 
   Mail, 
@@ -51,7 +53,7 @@ export default function CandidateDetailModal({ candidateId, onClose }: Candidate
     // 1. Fetch real binary PDF from backend if connected
     if (isBackendConnected && format === "PDF") {
       try {
-        const response = await fetch(`http://localhost:8000/api/candidates/${candidate.id}/reports/pdf`);
+        const response = await fetch(`${API_BASE_URL}/api/candidates/${candidate.id}/reports/pdf`);
         if (response.ok) {
           const blob = await response.blob();
           const url = URL.createObjectURL(blob);

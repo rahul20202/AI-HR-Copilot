@@ -389,7 +389,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     const savedUser = localStorage.getItem("user");
     const savedSettings = localStorage.getItem("settings");
-    
+
     if (savedUser) {
       setCurrentUser(JSON.parse(savedUser));
     } else {
@@ -402,7 +402,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     // Ping backend to check connectivity
-    fetch("http://localhost:8000/api/health")
+    fetch(`${API_BASE_URL}/api/health`)
       .then((res) => {
         if (res.ok) {
           setIsBackendConnected(true);
@@ -449,7 +449,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       // Try to call backend auth
       if (isBackendConnected) {
-        const response = await fetch("http://localhost:8000/api/auth/login", {
+        const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, role })
@@ -463,7 +463,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return true;
         }
       }
-      
+
       // Fallback Mock login
       const name = email.split("@")[0];
       const userObj: User = {
@@ -505,10 +505,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setProjects((prev) => [newProj, ...prev]);
     addLog("System", `Created new project: ${projectInfo.role}`, "success");
-    
+
     // Sync with backend if available
     if (isBackendConnected) {
-      fetch("http://localhost:8000/api/projects", {
+      fetch(`${API_BASE_URL}/api/projects`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newProj)
@@ -518,17 +518,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const uploadResumes = async (projectId: string, files: File[]) => {
     addLog("Upload Agent", `Initiating upload of ${files.length} resumes...`, "running");
-    
+
     if (isBackendConnected) {
       try {
         const formData = new FormData();
         files.forEach((file) => formData.append("files", file));
-        
-        const response = await fetch(`http://localhost:8000/api/projects/${projectId}/upload`, {
+
+        const response = await fetch(`${API_BASE_URL}/api/projects/${projectId}/upload`, {
           method: "POST",
           body: formData
         });
-        
+
         if (response.ok) {
           const newCandidates = await response.json();
           setCandidates((prev) => [...newCandidates, ...prev]);
@@ -546,7 +546,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         console.error("Backend upload failed, utilizing high-fidelity AI agent parsing mock...", err);
       }
     }
-    
+
     // Mock Agent Pipeline simulation (Wait for analysis)
     const isLargeBatch = files.length > 5;
     const parserDelay = isLargeBatch ? 100 : 800;
@@ -560,58 +560,58 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       files.map(async (file, idx) => {
         const mockName = file.name.replace(/\.[^/.]+$/, "").split("_").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
         const tempId = `cand-mock-${Date.now()}-${idx}`;
-        
+
         // Step-by-step Agent pipeline messages
         addLog("Parser Agent", `[${file.name}] Reading file contents and structure...`, "running");
         await new Promise((r) => setTimeout(r, parserDelay));
-        
+
         addLog("Analyzer Agent", `[${file.name}] Extracting core achievements, skills, and projects...`, "running");
         await new Promise((r) => setTimeout(r, analyzerDelay));
-        
+
         addLog("Skill Matcher Agent", `[${file.name}] Matching profile skills with role requirements...`, "running");
         await new Promise((r) => setTimeout(r, matcherDelay));
-        
+
         addLog("ATS Scoring Agent", `[${file.name}] Calculating category overlap scores...`, "running");
         await new Promise((r) => setTimeout(r, scorerDelay));
-        
+
         addLog("Interview Agent", `[${file.name}] Drafting project-based and behavioral questions...`, "success");
-        
+
         // Generate mock candidate attributes based on actual project JD skills
         const activeProject = projects.find(p => p.id === projectId);
         const requiredSkills = activeProject ? activeProject.skills : ["Python", "FastAPI"];
-        
+
         // Rotate match percentages across files in the batch to simulate realistic rankings
         const matchPercentage = idx === 0 ? 0.9 : idx === 1 ? 0.75 : 0.55;
         const matchCount = Math.max(1, Math.round(requiredSkills.length * matchPercentage));
-        
+
         const matched = requiredSkills.slice(0, matchCount);
         const missing = requiredSkills.slice(matchCount);
         const extra = ["Docker", "Kubernetes", "AWS", "TypeScript", "Next.js", "Redis"]
           .filter(s => !requiredSkills.map(r => r.toLowerCase()).includes(s.toLowerCase()))
           .slice(0, 2);
-          
+
         const candSkills = [...matched, ...extra];
-        
+
         // Calculate realistic score metrics
         const keywordMatch = Math.round((matched.length / requiredSkills.length) * 100);
         const skillMatch = keywordMatch;
         const experienceMatch = Math.floor(70 + Math.random() * 25);
         const educationMatch = Math.floor(65 + Math.random() * 30);
-        
+
         const mockScore = Math.round((skillMatch * 0.4) + (keywordMatch * 0.2) + (experienceMatch * 0.2) + (educationMatch * 0.2));
         const finalScore = Math.min(Math.max(mockScore, 0), 100);
-        
+
         let verdict: Candidate["recommendation"] = "Maybe";
         if (finalScore >= 85) verdict = "Strong Hire";
         else if (finalScore >= 72) verdict = "Hire";
         else if (finalScore < 65) verdict = "Reject";
-        
+
         const newCand: Candidate = {
           id: tempId,
           projectId,
           name: mockName,
           email: `${mockName.toLowerCase().replace(/\s+/g, ".")}@example.com`,
-          phone: `+1 (555) ${Math.floor(100+Math.random()*900)}-${Math.floor(1000+Math.random()*9000)}`,
+          phone: `+1 (555) ${Math.floor(100 + Math.random() * 900)}-${Math.floor(1000 + Math.random() * 9000)}`,
           location: "Remote (US)",
           education: [
             { degree: "B.S. Software Engineering", school: "State University", year: 2021 }
@@ -642,8 +642,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             matched,
             missing,
             extra,
-            roadmap: missing.length > 0 
-              ? missing.map(m => `Complete training and certification path in ${m}.`) 
+            roadmap: missing.length > 0
+              ? missing.map(m => `Complete training and certification path in ${m}.`)
               : ["No major gaps identified. Advance candidate to technical screening rounds."]
           },
           interviewQuestions: [
@@ -652,7 +652,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           status: "Screened",
           uploadedAt: new Date().toISOString().replace("T", " ").substring(0, 16)
         };
-        
+
         mockCandidatesList.push(newCand);
         addLog("Recommendation Agent", `[${file.name}] Finalized profile. Compatibility Score: ${mockScore}. Recommendation: ${verdict}`, "success");
       })
@@ -674,10 +674,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
     const candidateName = candidates.find(c => c.id === candidateId)?.name || "Candidate";
     addLog("System", `Moved candidate ${candidateName} to state: ${status}`, "success");
-    
+
     // Sync with backend
     if (isBackendConnected) {
-      fetch(`http://localhost:8000/api/candidates/${candidateId}/status`, {
+      fetch(`${API_BASE_URL}/api/candidates/${candidateId}/status`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status })
